@@ -1,0 +1,9 @@
+// Factorial and a main that uses it.
+fn fact n =
+    if n <= 1 then 1 else n * fact (n - 1)
+
+fn add a b = a + b
+
+fn main =
+    let x = fact 5 in
+    print (add x 1) // 121
