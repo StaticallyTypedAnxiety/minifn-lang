@@ -107,12 +107,6 @@ impl BinOp {
         }
     }
 
-    /// How tightly the operator binds: higher = tighter. `*` (6) beats
-    /// `+` (5), so `1 + 2 * 3` groups as `1 + (2 * 3)`.
-    ///
-    /// Matches the grammar's layers: or(1) < and(2) < equal(3) < compare(4)
-    /// < add(5) < mul(6). Useful if you parse operators with one
-    /// "precedence climbing" loop instead of one function per layer.
     pub fn precedence(self) -> u8 {
         match self {
             BinOp::Or => 1,
@@ -152,11 +146,6 @@ pub enum UnOp {
 impl UnOp {
     pub const ALL: [UnOp; 2] = [UnOp::Neg, UnOp::Not];
 
-    /// `"-"` -> `Some(UnOp::Neg)`, `"!"` -> `Some(UnOp::Not)`.
-    ///
-    /// Note `-` is BOTH `UnOp::Neg` and `BinOp::Sub`. The parser tells them
-    /// apart by position: a `-` where an operand should start (`-x`, `3 * -x`)
-    /// is unary; a `-` after an operand (`a - b`) is binary.
     pub fn from_symbol(symbol: &str) -> Option<UnOp> {
         match symbol {
             "-" => Some(UnOp::Neg),
@@ -257,10 +246,6 @@ pub fn parse_program<'a>(stream: &mut TokenStream<'a>) -> Result<Vec<Item<'a>>, 
     Ok(items)
 }
 
-/// function := "fn" IDENT IDENT* "=" expr
-///
-/// Straight-line code: each step pulls the token(s) it needs. The position in
-/// the code *is* the state, so no flags are needed.
 fn parse_function<'a>(stream: &mut TokenStream<'a>) -> Result<Function<'a>, ParseError> {
     expect_keyword(stream, "fn")?; // required
     let name = expect(stream, TokenType::Ident)?; // required
@@ -278,24 +263,7 @@ fn parse_function<'a>(stream: &mut TokenStream<'a>) -> Result<Function<'a>, Pars
     Ok(Function { name, params, body })
 }
 
-/// expr := "let" binding ("," binding)* "in" expr
-///       | "if" expr "then" expr "else" expr
-///       | or
-/// binding := IDENT "=" expr
-///
-/// Returns ONE `Expr`: the root of that expression's subtree.
-///
-/// TODO(you): replace the placeholder with the real thing, roughly:
-///
-/// ```text
-/// match stream.peek() {
-///     Some(t) if is_keyword(&t, "let") => parse_let(stream),
-///     Some(t) if is_keyword(&t, "if")  => parse_if(stream),
-///     _ => parse_or(stream),   // -> parse_and -> ... -> parse_app -> parse_atom
-/// }
-/// ```
-///
-/// Then delete `parse_body_placeholder` and `Expr::Unparsed`.
+
 pub fn parse_expr<'a>(stream: &mut TokenStream<'a>) -> Result<Expr<'a>, ParseError> {
     trace(stream, "parse_expr");
     let expr = match stream.peek() {
@@ -603,8 +571,7 @@ fn unexpected(found: Option<Token>, expected: &str) -> ParseError {
     }
 }
 
-/// Turn an `Int` token into `Expr::Int`, or an error if it doesn't fit in
-/// an `i64` (e.g. `99999999999999999999`).
+
 fn parse_scalar<'a>(token: Token<'a>) -> Result<Expr<'a>, ParseError> {
     match token.token_type {
         TokenType::Int => token

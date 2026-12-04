@@ -219,8 +219,6 @@ pub fn tokenize(src: &str) -> Result<TokenStream<'_>, MiniFnError> {
                 b'=' => TokenType::Assign,
                 b'+' | b'-' | b'*' | b'/' | b'%' | b'<' | b'>' | b'!' => TokenType::Operator,
                 _ => {
-                    // Not a character the language knows. Grab the full char
-                    // (it may be multi-byte, like `é`) for the error message.
                     let ch = src[start..].chars().next().unwrap_or('?');
                     return Err(LexError::UnexpectedChar { ch, line, col }.into());
                 }
